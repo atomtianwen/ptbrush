@@ -24,6 +24,7 @@ class Torrent(BaseModel):
     free_end_time:datetime
     size: int # 字节大小
     site:str
+    times_completed:int = 0
     @computed_field
     def score(self)->int:
         if self.seeders == 0 or self.leechers == 0 or self.size == 0:

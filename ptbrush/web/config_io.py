@@ -56,6 +56,9 @@ def merge_with_mask(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
     - 返回新的 dict，old 不会被改
     """
     merged: Dict[str, Any] = dict(new)  # 浅拷贝
+    for key, value in old.items():
+        if key not in merged:
+            merged[key] = value
     old_downloader = old.get("downloader", {}) or {}
     old_sites = old.get("sites", []) or []
 

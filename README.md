@@ -92,6 +92,9 @@ PTBrush提供`docker-compose`方式一行命令部署，**全部配置都可以�
 | 测试 QB 连接 | 配置页 → "qBittorrent 下载器" 头部 | 不写盘，仅试连一次返回成功/失败原因，支持用户名密码 / API Key 两种认证 |
 | 测试站点 | 配置页 → 每个站点卡片头部 | 尝试拉取 5 条 Free 种子验证 cookie / API key |
 | 配置不完整提示 | 仪表盘顶部 | 检测到 downloader / sites 缺关键字段时弹出引导 |
+| 实时种子列表 | 仪表盘 → "当前种子（实时）" | 直接读取下载器，按种子展示进度、分享率、速度、做种/下载人数、Free 截止、盒子模式状态和释放级别 |
+| 种子操作 | 仪表盘 → 种子行"操作"列 | 暂停 / 继续 / 重新汇报；删除时可选择"删除种子和文件"或"仅移除种子"，均需二次确认 |
+| 立即检查 | 仪表盘 → "立即检查"按钮 | 后台从站点抓取最新 FREE 种子，列出候选、推荐项和添加影响（是否需要释放旧种子），选中后确认即可手动添加；自动检查仍每 15 分钟执行 |
 
 ### 旧用户：手动编辑 toml 仍然可用
 
@@ -128,6 +131,25 @@ value = "你的 API Token"
 # 可选：启用 Web 端登录密码
 [web]
 password = ""                       # 留空 = 不要求登录
+
+# 可选：盒子模式（默认启用，以下为默认值）
+[seedbox]
+enabled = true
+max_total_torrents = 3              # 下载器中最多同时保留的刷流种子数
+max_age_hours = 24                  # 只选最近发布的种子
+min_free_remaining_hours = 3        # FREE 剩余时间不足则不选
+min_seeders = 3                     # 做种人数太少下载会很慢
+min_leechers = 1
+per_torrent_upload_limit = "100MiB/s"
+download_stall_hours = 6            # 连续多久没有下载速度视为停滞挂起
+slow_download_hours = 2             # 添加超过多久……
+slow_download_min_progress = 0.10   # ……进度仍低于该值视为慢速挂起
+target_ratio = 3.0                  # 分享率分级释放阈值
+high_ratio = 2.0
+base_ratio = 1.0
+high_ratio_idle_hours = 24
+base_ratio_idle_hours = 72
+low_ratio_idle_hours = 168
 ```
 
 </details>
@@ -165,6 +187,25 @@ PTBrush的刷流逻辑非常智能，主要包括以下几个部分：
 3. **种子拆分规则**
 
    对于大包种子，PTBrush会智能拆分，只下载部分文件，快速进入做种状态，提高刷流效率。
+
+### 盒子模式（小硬盘 / 小带宽，默认启用）
+
+面向硬盘小、带宽低、希望长期保持分享率的场景（例如 M-Team 盒子规则），目标是"少量、精选、长期做种"：
+
+1. **只选 FREE 新种**：发布时间在 `max_age_hours` 内、FREE 剩余时间足够、做种 ≥ `min_seeders`、下载 ≥ `min_leechers`、大小不超过 `torrent_max_size`；不拆分大包。
+2. **按需求排序**：综合新鲜度（35%）、下载人数（30%）、下载/做种比（20%）、FREE 剩余时间（10%）和体积（5%）打分，不再以体积大作为主要加分项。
+3. **一次只下载少量种子**：受 `max_downloading_torrents` 和 `max_total_torrents` 限制；添加超过 `slow_download_hours` 小时且进度低于 `slow_download_min_progress`、长时间没有下载速度或被手动暂停的种子视为"挂起"，不再占用下载名额，但已下载数据保留继续做种。
+4. **按分享率分级释放，宁可挂着也不轻易删除**：只有在新种需要空间或名额时才释放旧种，顺序为
+   - 第 0 级：挂起且没有产生任何下载量
+   - 第 1 级：分享率 ≥ `target_ratio`
+   - 第 2 级：分享率 ≥ `high_ratio` 且空闲 ≥ `high_ratio_idle_hours`
+   - 第 3 级：分享率 ≥ `base_ratio` 且空闲 ≥ `base_ratio_idle_hours`
+   - 第 4 级：分享率更低，且空闲与添加时间都 ≥ `low_ratio_idle_hours`
+   
+   正在下载的种子不会被删除；没有可释放的种子时，就继续挂种、不添加新种。
+5. **FREE 即将结束时不取消下载**，避免已下载的部分变成无法完成的残种。
+
+> 提示：M-Team 会拒绝 6881 等常见端口，下载器监听端口请使用不常见的端口（例如 50413），并在防火墙中放行 TCP/UDP。
 
 ## 注意事项 ⚠️
 

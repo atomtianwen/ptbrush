@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import traceback
 from collections.abc import Mapping
-from typing import List
+from typing import List, Optional
 import uuid
 import qbittorrentapi
 import requests
@@ -31,6 +31,11 @@ class QBitorrentTorrent(BaseModel):
     dlspeed: int
     hash:str=""
     size:int=0
+    disk_bytes:int=0
+    progress:float=0
+    state:str=""
+    added_time:Optional[datetime]=None
+    last_activity_time:Optional[datetime]=None
 
 class QBittorrentStatus(BaseModel):
     dl_total_size: int
@@ -111,6 +116,8 @@ class QBittorrent:
             completed = i.get('completion_on') > 0
             torrent_hash = i.get('hash')
             size = i.get('size', 0)
+            added_on = i.get('added_on') or 0
+            last_activity = i.get('last_activity') or 0
             result.append(QBitorrentTorrent(
                 hash=torrent_hash,
                 name=torrent_name,
@@ -122,7 +129,12 @@ class QBittorrent:
                 dlspeed=dlspeed,
                 free_end_time=end_time,
                 completed=completed,
-                size=size
+                size=size,
+                disk_bytes=i.get('completed') or 0,
+                progress=i.get('progress') or 0,
+                state=i.get('state') or "",
+                added_time=datetime.fromtimestamp(added_on) if added_on > 0 else None,
+                last_activity_time=datetime.fromtimestamp(last_activity) if last_activity > 0 else None,
             ))
         return result
 
@@ -152,18 +164,36 @@ class QBittorrent:
         self,
         torrent_content: bytes,
         torrent_name: str,
+        upload_limit: Optional[int] = None,
     ) -> bool:
-        
-        res = self.qb.torrents_add(
-            torrent_files=torrent_content,
-            category=self.category,
-            rename=torrent_name,
-            use_auto_torrent_management=True,
-        )
+        options = {
+            "torrent_files": torrent_content,
+            "category": self.category,
+            "rename": torrent_name,
+            "use_auto_torrent_management": True,
+        }
+        if upload_limit:
+            options["upload_limit"] = upload_limit
+        res = self.qb.torrents_add(**options)
         return _is_torrents_add_success(res)
 
-    def delete_torrent(self, torrent_hash: str):
-        self.qb.torrents_delete(delete_files=True, torrent_hashes=[torrent_hash])
+    def raw_torrents(self) -> List[dict]:
+        return [dict(i) for i in self.qb.torrents_info(category=self.category).data]
+
+    def owns_torrent(self, torrent_hash: str) -> bool:
+        return bool(self.qb.torrents_info(category=self.category, torrent_hashes=[torrent_hash]).data)
+
+    def delete_torrent(self, torrent_hash: str, delete_files: bool = True):
+        self.qb.torrents_delete(delete_files=delete_files, torrent_hashes=[torrent_hash])
+
+    def stop_torrent(self, torrent_hash: str):
+        self.qb.torrents_stop(torrent_hashes=[torrent_hash])
+
+    def start_torrent(self, torrent_hash: str):
+        self.qb.torrents_start(torrent_hashes=[torrent_hash])
+
+    def reannounce_torrent(self, torrent_hash: str):
+        self.qb.torrents_reannounce(torrent_hashes=[torrent_hash])
     
     def cancel_download(self, torrent_hash:str):
         """

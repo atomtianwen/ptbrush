@@ -230,11 +230,38 @@ class WebConfig(BaseModel):
     secret_key: str = ""
 
 
+class SeedboxConfig(BaseModel):
+    enabled: bool = True
+    max_total_torrents: int = Field(default=3, ge=1)
+    max_age_hours: float = Field(default=24, gt=0)
+    min_free_remaining_hours: float = Field(default=3, ge=0)
+    min_seeders: int = Field(default=3, ge=0)
+    min_leechers: int = Field(default=1, ge=0)
+    per_torrent_upload_limit: Union[str, int] = 100 * 1024 * 1024
+    download_stall_hours: float = Field(default=6, gt=0)
+    slow_download_hours: float = Field(default=2, gt=0)
+    slow_download_min_progress: float = Field(default=0.10, ge=0, le=1)
+    target_ratio: float = Field(default=3.0, gt=0)
+    high_ratio: float = Field(default=2.0, gt=0)
+    base_ratio: float = Field(default=1.0, gt=0)
+    high_ratio_idle_hours: float = Field(default=24, ge=0)
+    base_ratio_idle_hours: float = Field(default=72, ge=0)
+    low_ratio_idle_hours: float = Field(default=168, ge=0)
+
+    @field_validator('per_torrent_upload_limit')
+    def validate_per_torrent_upload_limit(cls, v):
+        try:
+            return parse_speed(v)
+        except ValueError as e:
+            raise ValueError(f"Invalid per_torrent_upload_limit value: {e}")
+
+
 class PTBrushConfig(BaseSettings):
     downloader: Optional[QBConfig] = None
     sites: Optional[List[SiteModel]] = []
     brush: Optional[BrushConfig] = BrushConfig()
     web: Optional[WebConfig] = WebConfig()
+    seedbox: Optional[SeedboxConfig] = SeedboxConfig()
 
     model_config = SettingsConfigDict(toml_file=str(CONFIG_FILE_PATH))
 

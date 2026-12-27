@@ -44,6 +44,8 @@ class Torrent(BaseModel):
 
     # free结束时间，默认值为当前时间点之后1天
     free_end_time = peewee.DateTimeField()
+    published_time = peewee.DateTimeField(null=True, index=True)
+    times_completed = peewee.IntegerField(default=0)
 
     brushed = peewee.BooleanField(default=False, index=True)
 
@@ -87,6 +89,19 @@ def migrate_database():
             with database.atomic():
                 database.execute_sql("ALTER TABLE qbstatus ADD COLUMN free_space_size BIGINT DEFAULT 0")
             logger.info("数据库升级完成")
+
+        cursor = database.execute_sql("PRAGMA table_info(torrent)")
+        torrent_columns = [column[1] for column in cursor.fetchall()]
+        with database.atomic():
+            if 'published_time' not in torrent_columns:
+                logger.info("正在升级数据库：添加 published_time 字段到 Torrent 表")
+                database.execute_sql("ALTER TABLE torrent ADD COLUMN published_time DATETIME")
+                database.execute_sql(
+                    "CREATE INDEX IF NOT EXISTS torrent_published_time ON torrent (published_time)")
+            if 'times_completed' not in torrent_columns:
+                logger.info("正在升级数据库：添加 times_completed 字段到 Torrent 表")
+                database.execute_sql(
+                    "ALTER TABLE torrent ADD COLUMN times_completed INTEGER NOT NULL DEFAULT 0")
     except Exception as e:
         logger.error(f"数据库迁移失败: {str(e)}")
         raise

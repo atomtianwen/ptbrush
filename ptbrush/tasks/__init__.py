@@ -10,6 +10,7 @@
 # here put the import lib
 from time import sleep
 from loguru import logger
+from config.config import PTBrushConfig
 from tasks.services import PtTorrentService, QBTorrentService, BrushService, vacuum_database as _vacuum_database
 # 给所有任务加一个装饰器，进行错误捕获
 def catch_error(func):
@@ -42,7 +43,7 @@ def fetch_qb_status():
 @catch_error
 def brush():
     add_torrent_count = BrushService().brush()
-    if add_torrent_count > 0:
+    if add_torrent_count > 0 and not PTBrushConfig().seedbox.enabled:
         logger.info(f"1分钟后,开始拆包任务...")
         sleep(60)
         QBTorrentService().torrent_thinned()

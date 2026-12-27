@@ -103,8 +103,7 @@ class MTeamSpider(BaseSiteSpider):
             if data:
                 for item in data:
 
-                    # free种子，且有free结束时间
-                    if self._is_free_torrent(item) and self._parse_free_end_time(item):
+                    if self._is_free_torrent(item):
                         yield self._parse_torrent(item)
 
             # 睡会，别请求太快
@@ -139,20 +138,24 @@ class MTeamSpider(BaseSiteSpider):
 
     def _parse_torrent(self, item: dict) -> Torrent:
         free_end_time_str = self._parse_free_end_time(item)
-            
-        free_end_time = datetime.strptime(free_end_time_str, "%Y-%m-%d %H:%M:%S")
+        if free_end_time_str:
+            free_end_time = datetime.strptime(free_end_time_str, "%Y-%m-%d %H:%M:%S")
+        else:
+            free_end_time = datetime(2099, 1, 1)
+        status = item.get("status") or {}
 
         torrent = Torrent(
             name=item.get("name"),
             id=item.get("id"),
-            seeders=item.get("status").get("seeders"),
-            leechers=item.get("status").get("leechers"),
+            seeders=status.get("seeders") or 0,
+            leechers=status.get("leechers") or 0,
             size=int(item.get("size")),
             created_time=datetime.strptime(
                 item.get("createdDate"), "%Y-%m-%d %H:%M:%S"
             ),
             free_end_time=free_end_time,
-            site=self.NAME
+            site=self.NAME,
+            times_completed=int(status.get("timesCompleted") or 0),
         )
 
         return torrent
