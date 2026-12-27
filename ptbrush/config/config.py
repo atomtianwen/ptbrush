@@ -237,6 +237,7 @@ class SeedboxConfig(BaseModel):
     min_free_remaining_hours: float = Field(default=3, ge=0)
     min_seeders: int = Field(default=3, ge=0)
     min_leechers: int = Field(default=1, ge=0)
+    min_leecher_seeder_ratio: float = Field(default=2.0, ge=0)
     per_torrent_upload_limit: Union[str, int] = 100 * 1024 * 1024
     download_stall_hours: float = Field(default=6, gt=0)
     slow_download_hours: float = Field(default=2, gt=0)

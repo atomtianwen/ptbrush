@@ -51,3 +51,23 @@ def test_plan_refuses_when_nothing_is_releasable():
 
 def test_plan_respects_total_torrent_limit():
     assert _service(max_total=1)._plan_seedbox_candidate(_candidate(1 * GIB), _context(20 * GIB, 1)) is None
+
+
+def test_candidates_require_leechers_to_outnumber_seeders():
+    import peewee
+    from db import Torrent as TorrentDB
+
+    test_db = peewee.SqliteDatabase(":memory:")
+    service = BrushService.__new__(BrushService)
+    service._config = SimpleNamespace(seedbox=SeedboxConfig(), brush=BrushConfig())
+    now = datetime.now()
+    with test_db.bind_ctx([TorrentDB]):
+        test_db.create_tables([TorrentDB])
+        for torrent_id, name, seeders, leechers in [("1", "crowded", 60, 100), ("2", "hungry", 10, 25), ("3", "edge", 5, 10)]:
+            TorrentDB.create(name=name, site="M-Team", torrent_id=torrent_id, seeders=seeders,
+                             leechers=leechers, size=GIB, published_time=now - timedelta(hours=1),
+                             free_end_time=now + timedelta(days=1))
+
+        names = {torrent.name for torrent in service.get_seedbox_candidates(now, set())}
+
+    assert names == {"hungry", "edge"}

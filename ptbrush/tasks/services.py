@@ -572,6 +572,7 @@ class BrushService():
             & (TorrentDB.published_time >= now - timedelta(hours=seedbox.max_age_hours))
             & (TorrentDB.seeders >= seedbox.min_seeders)
             & (TorrentDB.leechers >= seedbox.min_leechers)
+            & (TorrentDB.leechers >= TorrentDB.seeders * seedbox.min_leecher_seeder_ratio)
             & (TorrentDB.size > 0)
             & (TorrentDB.size <= self._config.brush.torrent_max_size)
         )
@@ -738,6 +739,7 @@ class BrushService():
                 "max_age_hours": seedbox.max_age_hours,
                 "min_seeders": seedbox.min_seeders,
                 "min_leechers": seedbox.min_leechers,
+                "min_leecher_seeder_ratio": seedbox.min_leecher_seeder_ratio,
                 "min_free_remaining_hours": seedbox.min_free_remaining_hours,
                 "torrent_max_size": self._config.brush.torrent_max_size,
             },

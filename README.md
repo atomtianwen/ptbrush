@@ -142,6 +142,7 @@ max_age_hours = 24                  # 只选最近发布的种子
 min_free_remaining_hours = 3        # FREE 剩余时间不足则不选
 min_seeders = 3                     # 做种人数太少下载会很慢
 min_leechers = 1
+min_leecher_seeder_ratio = 2.0      # 下载人数至少是做种人数的几倍；做种已很多的种子抢不到上传
 per_torrent_upload_limit = "100MiB/s"
 download_stall_hours = 6            # 连续多久没有下载速度视为停滞挂起
 slow_download_hours = 2             # 添加超过多久……
@@ -194,7 +195,7 @@ PTBrush的刷流逻辑非常智能，主要包括以下几个部分：
 
 面向硬盘小、带宽低、希望长期保持分享率的场景（例如 M-Team 盒子规则），目标是"少量、精选、长期做种"：
 
-1. **只选 FREE 新种**：发布时间在 `max_age_hours` 内、FREE 剩余时间足够、做种 ≥ `min_seeders`、下载 ≥ `min_leechers`、大小不超过 `torrent_max_size`；不拆分大包。
+1. **只选 FREE 新种**：发布时间在 `max_age_hours` 内、FREE 剩余时间足够、做种 ≥ `min_seeders`、下载 ≥ `min_leechers`、下载 ≥ 做种 × `min_leecher_seeder_ratio`（默认 2 倍）、大小不超过 `torrent_max_size`；不拆分大包。注意：被 M-Team 认定为盒子的 IP 下载不享受 FREE，下载量全额计算，因此只选下载需求明显大于供给的种子。
 2. **按需求排序**：综合新鲜度（35%）、下载人数（30%）、下载/做种比（20%）、FREE 剩余时间（10%）和体积（5%）打分，不再以体积大作为主要加分项。
 3. **一次只下载少量种子**：受 `max_downloading_torrents` 和 `max_total_torrents` 限制；添加超过 `slow_download_hours` 小时且进度低于 `slow_download_min_progress`、长时间没有下载速度或被手动暂停的种子视为"挂起"，不再占用下载名额，但已下载数据保留继续做种。
 4. **按分享率分级释放，宁可挂着也不轻易删除**：只有在新种需要空间或名额时才释放旧种，顺序为

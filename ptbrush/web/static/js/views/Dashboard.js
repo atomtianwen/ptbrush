@@ -426,7 +426,7 @@ export default defineComponent({
                         </el-alert>
                         <div style="color:#606266;font-size:13px;margin-bottom:8px;">
                             检查时间 {{ checkResult.checked_at }}；当前 {{ checkResult.total_count }} 个种子（下载中 {{ checkResult.active_count }}），剩余空间 {{ formatBytes(checkResult.free_space) }}；
-                            符合条件 {{ checkResult.candidate_count }} 个（发布 ≤ {{ checkResult.rules.max_age_hours }} 小时，做种 ≥ {{ checkResult.rules.min_seeders }}，下载 ≥ {{ checkResult.rules.min_leechers }}，FREE 剩余 ≥ {{ checkResult.rules.min_free_remaining_hours }} 小时，大小 ≤ {{ formatBytes(checkResult.rules.torrent_max_size) }}）
+                            符合条件 {{ checkResult.candidate_count }} 个（发布 ≤ {{ checkResult.rules.max_age_hours }} 小时，做种 ≥ {{ checkResult.rules.min_seeders }}，下载 ≥ {{ checkResult.rules.min_leechers }}，下载 ≥ 做种 × {{ checkResult.rules.min_leecher_seeder_ratio }}，FREE 剩余 ≥ {{ checkResult.rules.min_free_remaining_hours }} 小时，大小 ≤ {{ formatBytes(checkResult.rules.torrent_max_size) }}）
                         </div>
                         <el-table :data="checkResult.candidates" size="small" max-height="460" highlight-current-row
                             @row-click="selectCandidate" :row-style="({ row }) => row.addable ? 'cursor:pointer' : 'color:#c0c4cc'">
