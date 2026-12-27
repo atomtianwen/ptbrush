@@ -1,11 +1,13 @@
 FROM python:3.10-slim
-RUN sed -i s@/deb.debian.org/@/mirrors.tuna.tsinghua.edu.cn/@g /etc/apt/sources.list.d/debian.sources
+ARG USE_CN_MIRROR=1
+RUN if [ "$USE_CN_MIRROR" = "1" ]; then sed -i s@/deb.debian.org/@/mirrors.tuna.tsinghua.edu.cn/@g /etc/apt/sources.list.d/debian.sources; fi
 ENV PYTHONDONTWRITEBYTECODE 1
 ENV PYTHONUNBUFFERED 1
 ENV WEB_PORT 8000
 ENV UV_LINK_MODE=copy
 ENV UV_SYSTEM_PYTHON=1
-ENV UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ARG UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ENV UV_INDEX_URL=${UV_INDEX_URL}
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 

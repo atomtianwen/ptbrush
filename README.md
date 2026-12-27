@@ -57,6 +57,8 @@ PTBrush提供`docker-compose`方式一行命令部署，**全部配置都可以�
 
    > 💡 **提示**：PUID和PGID需要根据你的系统用户ID和组ID进行修改，否则可能无法正常读写文件。
 
+   > 📦 **本 fork 的镜像**：推送到 `master` 后 GitHub Actions 会先跑测试，再自动构建并发布 `ghcr.io/atomtianwen/ptbrush:latest`（同时打 `sha-<提交号>` 标签，方便回滚）。想使用盒子模式等改动，把 `image` 换成该地址即可；更新时重新拉取镜像并重建容器。
+
 2. **创建数据目录**
 
    在`docker-compose.yml`文件所在目录下，创建一个新的`data`文件夹。首次启动时 PTBrush 会自动在里面生成一份默认配置。
